@@ -1,0 +1,110 @@
+"use client";
+
+import { useActionState } from "react";
+import { ArrowRight } from "lucide-react";
+import { signupAction } from "@/actions/auth";
+import Alert from "@/components/ui/Alert";
+import Button from "@/components/ui/Button";
+import Divider from "@/components/ui/Divider";
+import Field from "@/components/ui/Field";
+import GoogleButton from "@/components/auth/GoogleButton";
+import Input from "@/components/ui/Input";
+
+export default function SignupForm({ googleEnabled = false }) {
+  const [state, formAction, pending] = useActionState(signupAction, {});
+  const errors = state?.fieldErrors || {};
+
+  return (
+    <div className="mt-6 space-y-5">
+      {state?.message && !state?.ok ? (
+        <Alert tone="error">{state.message}</Alert>
+      ) : null}
+
+      <form action={formAction} className="space-y-4">
+        <Field label="Full name" htmlFor="name" error={errors.name}>
+          <Input
+            id="name"
+            name="name"
+            type="text"
+            autoComplete="name"
+            placeholder="Ayesha Rahman"
+            required
+            aria-invalid={Boolean(errors.name)}
+          />
+        </Field>
+        <Field label="Email" htmlFor="email" error={errors.email}>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+            aria-invalid={Boolean(errors.email)}
+          />
+        </Field>
+        <Field
+          label="Mobile number"
+          htmlFor="phone"
+          error={errors.phone}
+          hint="We use this number for delivery updates."
+        >
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="01712345678"
+            required
+            aria-invalid={Boolean(errors.phone)}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Password"
+            htmlFor="password"
+            error={errors.password}
+            hint="8+ characters, with a letter and a number."
+          >
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              required
+              aria-invalid={Boolean(errors.password)}
+            />
+          </Field>
+          <Field
+            label="Confirm password"
+            htmlFor="confirmPassword"
+            error={errors.confirmPassword}
+          >
+            <Input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              required
+              aria-invalid={Boolean(errors.confirmPassword)}
+            />
+          </Field>
+        </div>
+        <Button type="submit" className="w-full" disabled={pending}>
+          {pending ? "Creating account…" : "Create account"}
+          {pending ? null : <ArrowRight size={16} strokeWidth={2} />}
+        </Button>
+      </form>
+
+      {googleEnabled ? (
+        <>
+          <Divider />
+          <GoogleButton label="Sign up with Google" />
+        </>
+      ) : null}
+    </div>
+  );
+}

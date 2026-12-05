@@ -1,0 +1,198 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { AppError } from "@/lib/errors";
+import { createSession, destroySession } from "@/lib/auth/session";
+import { homeForRole } from "@/lib/roles";
+import {
+  rateLimit,
+  rateLimitMessage,
+  resetRateLimit,
+} from "@/lib/rate-limit";
+import { clientIp } from "@/lib/request";
+import { safeRedirectPath } from "@/lib/safe-redirect";
+import { formObject, zodFieldErrors } from "@/lib/validation";
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  resetPasswordSchema,
+  signupSchema,
+} from "@/lib/validators/auth";
+import {
+  requestPasswordReset,
+  resetPassword,
+  signIn,
+  signUpCustomer,
+} from "@/services/auth-service";
+
+function failure(message, fieldErrors = {}) {
+  return { ok: false, message, fieldErrors };
+}
+
+export async function signupAction(previousState, formData) {
+  const ip = await clientIp();
+  const limit = rateLimit(`signup:${ip}`, {
+    limit: 10,
+    windowMs: 60 * 60 * 1000,
+  });
+
+  if (!limit.allowed) {
+    return failure(rateLimitMessage(limit));
+  }
+
+  const parsed = signupSchema.safeParse(formObject(formData));
+
+  if (!parsed.success) {
+    return failure(
+      "Please fix the highlighted fields.",
+      zodFieldErrors(parsed.error),
+    );
+  }
+
+  let user;
+
+  try {
+    user = await signUpCustomer(parsed.data);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return failure(
+        error.message,
+        error.code === "email_taken" ? { email: error.message } : {},
+      );
+    }
+    console.error("Signup failed", error);
+    return failure("Something went wrong. Please try again.");
+  }
+
+  await createSession(user);
+  redirect(homeForRole(user.role));
+}
+
+export async function loginAction(previousState, formData) {
+  const values = formObject(formData);
+  const email = String(values.email || "").trim().toLowerCase();
+  const ip = await clientIp();
+  const ipLimit = rateLimit(`login-ip:${ip}`, {
+    limit: 30,
+    windowMs: 15 * 60 * 1000,
+  });
+
+  if (!ipLimit.allowed) {
+    return failure(rateLimitMessage(ipLimit));
+  }
+
+  const key = `login:${ip}:${email}`;
+  const limit = rateLimit(key, { limit: 8, windowMs: 15 * 60 * 1000 });
+
+  if (!limit.allowed) {
+    return failure(rateLimitMessage(limit));
+  }
+
+  const parsed = loginSchema.safeParse(values);
+
+  if (!parsed.success) {
+    return failure(
+      "Please fix the highlighted fields.",
+      zodFieldErrors(parsed.error),
+    );
+  }
+
+  let user;
+
+  try {
+    user = await signIn(parsed.data);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return failure(error.message);
+    }
+    console.error("Login failed", error);
+    return failure("Something went wrong. Please try again.");
+  }
+
+  resetRateLimit(key);
+  await createSession(user);
+  redirect(safeRedirectPath(values.next, homeForRole(user.role)));
+}
+
+export async function forgotPasswordAction(previousState, formData) {
+  const values = formObject(formData);
+  const email = String(values.email || "").trim().toLowerCase();
+  const ip = await clientIp();
+  const ipLimit = rateLimit(`forgot-ip:${ip}`, {
+    limit: 15,
+    windowMs: 15 * 60 * 1000,
+  });
+
+  if (!ipLimit.allowed) {
+    return failure(rateLimitMessage(ipLimit));
+  }
+
+  const limit = rateLimit(`forgot:${ip}:${email}`, {
+    limit: 5,
+    windowMs: 15 * 60 * 1000,
+  });
+
+  if (!limit.allowed) {
+    return failure(rateLimitMessage(limit));
+  }
+
+  const parsed = forgotPasswordSchema.safeParse(values);
+
+  if (!parsed.success) {
+    return failure(
+      "Please fix the highlighted fields.",
+      zodFieldErrors(parsed.error),
+    );
+  }
+
+  try {
+    const result = await requestPasswordReset(parsed.data.email);
+    return {
+      ok: true,
+      message:
+        "If an account exists for that email, we've sent password reset instructions.",
+      devResetUrl: result.devResetUrl,
+    };
+  } catch (error) {
+    console.error("Password reset request failed", error);
+    return failure("Something went wrong. Please try again.");
+  }
+}
+
+export async function resetPasswordAction(previousState, formData) {
+  const ip = await clientIp();
+  const limit = rateLimit(`reset:${ip}`, {
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+  });
+
+  if (!limit.allowed) {
+    return failure(rateLimitMessage(limit));
+  }
+
+  const parsed = resetPasswordSchema.safeParse(formObject(formData));
+
+  if (!parsed.success) {
+    return failure(
+      "Please fix the highlighted fields.",
+      zodFieldErrors(parsed.error),
+    );
+  }
+
+  try {
+    await resetPassword(parsed.data);
+  } catch (error) {
+    if (error instanceof AppError) {
+      return failure(error.message);
+    }
+    console.error("Password reset failed", error);
+    return failure("Something went wrong. Please try again.");
+  }
+
+  redirect("/login?reset=1");
+}
+
+export async function logoutAction() {
+  await destroySession();
+  redirect("/");
+}

@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --charcoal: #1a1d23;
+    --charcoal-soft: #262a33;
+    --teal: #2bb5a3;
+    --teal-hover: #22a090;
+    --teal-tint: #d8f1ee;
+    --teal-deep: #0b5a50;
+    --ink-on-teal: #10201e;
+    --page: #f3f5f6;
+    --card: #ffffff;
+    --line: #e1e4e8;
+    --body: #1a1d23;
+    --muted: #5b6577;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-page text-body;
+    line-height: 1.65;
+  }
+
+  ::selection {
+    background-color: #d8f1ee;
+    color: #0b5a50;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2bb5a3;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-page;
+  }
+}

@@ -1,0 +1,102 @@
+You are a senior full-stack engineer. Build "Handoff", a production-quality online courier management platform, as a portfolio project for job applications. It is based on a client brief from a fictional company, Bangla Express Courier Ltd. Work in phases. Before writing code, read this whole prompt, then give me a short plan (folder structure, data models, parcel state machine) and wait for my approval.
+
+STACK
+- Next.js (App Router) with JavaScript, MongoDB Atlas with Mongoose, Tailwind CSS
+- Auth: email and password plus Google login, session in an httpOnly cookie
+- Validation with zod, Leaflet with OpenStreetMap for the branch map
+- Payments: SSLCommerz sandbox
+- Deployable on Vercel
+
+DESIGN DIRECTION
+- Modern, clean and classy, like a premium logistics startup. Charcoal and teal, restrained and confident.
+- Use these exact colors and define them as design tokens (Tailwind theme or CSS variables):
+  - Charcoal (primary dark, navbar, hero, sidebar): #1A1D23
+  - Charcoal soft (hover states, secondary dark surfaces): #262A33
+  - Teal (accent, primary buttons, links, active states): #2BB5A3
+  - Teal hover: #22A090
+  - Teal tint (soft backgrounds): #D8F1EE
+  - Teal deep (text on teal tint): #0B5A50
+  - Text on teal buttons: #10201E
+  - Page background: #F3F5F6
+  - Card surface: #FFFFFF
+  - Borders: #E1E4E8
+  - Body text: #1A1D23
+  - Muted text: #5B6577
+- Status badges (soft background with dark text, rounded-md):
+  - Booked, Received: teal tint #D8F1EE with text #0B5A50
+  - In transit: #FDF0D5 with text #7A4A06
+  - Out for delivery: #E3ECFA with text #1F4A8A
+  - Delivered: #E3F3E8 with text #1F6B3A
+  - Failed: #FBE4E4 with text #8F2A2A
+  - Cancelled: #ECEEF1 with text #4A5260
+- Typography: Plus Jakarta Sans (fallback Inter), weights 400 and 500 for body, 600 for headings, generous line height
+- Style: rounded-xl cards with a thin 1px border and very light shadows, generous spacing, smooth but restrained hover and transition effects, no heavy gradients
+- Dark charcoal top navbar and hero on public pages, dark charcoal sidebar on all dashboards with a teal active-item indicator
+- Landing page: hero with the headline "Parcels delivered, simply." and a tracking search box, then fee calculator, coverage and branches, how-it-works and a footer
+- Dashboards: stat cards on a light background, clean tables with search, filters, pagination and status badges, polished empty and loading states
+- Fully responsive and mobile-first, with accessible contrast and visible focus rings in teal
+- Use lucide-react icons, consistent size and stroke width
+USERS AND ROLES
+- Visitor: coverage and branches, fee calculator, public tracking, password recovery
+- Customer: public signup only, profile (name, phone, picture), book parcel, my parcels with search and filter, pay online, finish an unfinished payment, cancel before it is received, payment history
+- Operator: accounts created only by Admin, belongs to exactly one branch, sees only parcels connected to that branch. Dashboard counts, parcel list views (at branch now, incoming, booked here, destined here), actions: receive at origin, send to destination, receive incoming, send out for delivery, deliver, fail with reason, retry
+- Admin: dashboard totals (customers, operators, branches, parcels, in transit, delivered, failed, prepaid revenue, pending prepaid, COD collected), branch management (add, edit, active or inactive), operator management (create, assign one branch, change branch, suspend, reactivate), user management (search, filter by role and status, suspend, deactivate, reactivate), all parcels with cancel where rules allow, all online payments and all COD collected
+
+BUSINESS RULES
+- Charge: Dhaka to Dhaka up to 1 kg is 60 BDT. Any other parcel up to 1 kg is 120 BDT. Each extra kg is +20 BDT, and a partial kg counts as a full kg. Keep these values in one config file so they are easy to change.
+- Prepaid: customer pays the delivery charge online at booking. COD: receiver pays in cash, due amount is the delivery charge plus any product amount. A COD delivery cannot complete unless the collected cash is recorded and is not less than what is due.
+- Customer can cancel only before the origin branch receives the parcel. After that only Admin can cancel, and only while the rules allow. Cancelled or delivered parcels can never change again.
+- Only active branches can be used for bookings and operator assignment. Every branch has a unique code. Use Bangladesh's 8 divisions and 64 districts.
+- A failed delivery must have a reason (recipient unavailable, wrong address, recipient refused, phone unreachable, other). The parcel stays at the destination branch and can be retried.
+- If origin and destination branch are the same, skip the transfer steps and go straight from received to out for delivery.
+
+PARCEL STATE MACHINE
+Implement it as one server-side module that checks the current status, who the actor is, and their branch before every transition. Stages: Booked, Received at origin, In transit, Received at destination, Out for delivery, Delivered or Failed (retry goes back to Out for delivery), Cancelled. Every movement is saved in an append-only tracking events collection (date, time, branch, actor, status, note). Never update or delete these records.
+
+PAYMENT RULES
+- A payment counts as paid only after server-side validation with the SSLCommerz validation API, never because the user returned to the site
+- Handle IPN and return callbacks safely: verify the amount, currency and transaction id, and make repeated or altered callbacks harmless (idempotent)
+- If the payment page is closed or fails, the booking stays and the customer can pay again without creating a second booking
+- A paid parcel can never be charged again
+- Admin can see every payment and its outcome
+
+SECURITY
+- Check permissions on the server for every action and page, never only in the UI
+- On every request read the user's status from the database, so suspended or deactivated users are blocked immediately even if still logged in
+- No user can view or change another user's data or reach another role's pages by changing a URL (prevent IDOR)
+- Operators are strictly limited to their own branch
+- Hash passwords with bcrypt, rate-limit auth routes, set secure cookies and security headers, keep all secrets in environment variables and never expose them to the client
+- Unique indexes for tracking id, branch code, email and payment transaction id, to avoid duplicates under concurrent use
+
+PUBLIC TRACKING PRIVACY
+Show only: tracking id, current status, booking date, estimated delivery date, origin and destination area, current branch and movement history. Never show phone numbers, emails, street addresses, staff identities or payment details.
+
+PHASES (stop after each phase and wait for my approval)
+1. Plan, folder structure, Mongoose models, state machine design
+2. Auth, roles, middleware, profile, password reset
+3. Branches, operators and user management (Admin)
+4. Fee calculator, booking, my parcels, cancel
+5. SSLCommerz payment flow
+6. Operator workflow and COD
+7. Public tracking, landing page, branch map
+8. Dashboards, payments monitoring
+9. Seed script with demo data (one admin, several branches, operators, a customer, parcels in different stages) and a README with setup steps and demo logins
+
+OUT OF SCOPE
+Native apps, SMS and email parcel notifications, rider app, live GPS, bulk booking, refunds, invoicing, third-party integrations, route optimisation. English only.
+
+CODE STYLE
+- Write no comments in the code
+- Use clear naming, small focused functions, and a natural, human style, not boilerplate-heavy or over-engineered
+- Keep business logic in a separate services folder, not inside route handlers or components
+
+ENGINEERING QUALITY REQUIREMENTS
+- Put all parcel status transitions in one transition table with guards (allowed actor role, branch match, current status). Reject anything else.
+- Update parcel status with a single atomic conditional update that includes the expected current status, so two simultaneous requests cannot both succeed.
+- Make payment confirmation idempotent. Verify every callback with the SSLCommerz validation API and check amount, currency and transaction id. Replayed or altered callbacks must change nothing.
+- Centralize authorization in one policy module used by every route and page. Scope every operator query by their branch.
+- Read the user's status from the database on every request.
+- Enforce at the schema and service level that tracking events can only be created, never updated or deleted.
+- Add proper database indexes and server-side pagination for all lists.
+- Write automated tests for: the transition table, payment idempotency, concurrent status updates, and a role by endpoint authorization matrix.
+- In the README add a "Problems I solved" section explaining each hard problem, the chosen solution and the trade-off, plus setup steps, demo logins and how to run the tests.
