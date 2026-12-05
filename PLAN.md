@@ -335,6 +335,7 @@ ETA: +1 day same district, +2 days otherwise (config constants).
 | `payment-idempotency.test.js` | Replayed callback changes nothing; altered amount/currency/tran_id rejected; unknown tran_id ignored; fail callback cannot downgrade paid; second paid payment for one parcel blocked |
 | `concurrency.test.js` | Two simultaneous `deliver` (and `receive`) calls → exactly one success, one 409, one tracking event; uses replica-set memory server |
 | `authorization-matrix.test.js` | Endpoint/action registry × role matrix (visitor, customer, operator, admin); operator cross-branch access denied; customer accessing another customer's parcel denied; suspended user denied |
+| `seed.test.js` | Seed is idempotent; demo admin, operator and customer exist with the expected roles, statuses and branch assignment after two runs |
 
 Run with `npm test`. A `seed` script provides deterministic demo data for manual checks.
 
@@ -353,6 +354,18 @@ Run with `npm test`. A `seed` script provides deterministic demo data for manual
 | 7 | Public tracking with privacy filter, landing page, coverage + Leaflet branch map |
 | 8 | Admin/customer/operator dashboards, payments and COD monitoring |
 | 9 | Seed data, README (setup, demo logins, "Problems I solved"), test docs, deploy notes |
+
+### Phase 9 seed requirements
+
+`scripts/seed.js` (run with `npm run seed`) must be idempotent and seed at least:
+
+| Role | Email | Password | Assignment |
+| --- | --- | --- | --- |
+| Admin | `admin@handoff.test` | `secret123` | — |
+| Operator | `operator@handoff.test` | `secret123` | Dhaka Central (`DHK-01`) |
+| Customer | `customer@handoff.test` | `secret123` | — |
+
+The script also creates the demo branch network, one operator per branch, and parcels in every lifecycle stage. Re-running it must upsert by email and branch code, never duplicate records, and reset demo passwords/status so the README logins always work. Demo credentials are for local/demo use only and must be documented in the README alongside a production warning.
 
 ---
 
