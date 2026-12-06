@@ -16,7 +16,7 @@ const sizes = {
 };
 
 const base =
-  "focus-ring inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  "focus-ring inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 export default function Button({
   variant = "primary",

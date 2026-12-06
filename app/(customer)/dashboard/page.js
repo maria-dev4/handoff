@@ -1,15 +1,17 @@
-import { CheckCircle2, UserRound } from "lucide-react";
+import { CheckCircle2, Package, UserRound } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import PageHeader from "@/components/ui/PageHeader";
 import { requireRole } from "@/lib/auth/current-user";
 import { formatDate } from "@/lib/format";
+import { countParcels } from "@/services/parcel-service";
 
 export const metadata = { title: "Overview" };
 
 export default async function CustomerOverviewPage() {
   const user = await requireRole("customer");
   const firstName = user.name.split(" ")[0];
+  const parcelCount = await countParcels(user);
   const missing = [];
 
   if (!user.phone) {
@@ -80,8 +82,9 @@ export default async function CustomerOverviewPage() {
           ) : (
             <>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Add your {missing.join(" and ")} so we can keep delivery
-                updates moving.
+                {user.picture
+                  ? "Add your mobile number to complete your account."
+                  : "Add your profile picture to complete your account."}
               </p>
               <Button href="/dashboard/profile" className="mt-5 w-full">
                 Complete profile
@@ -90,6 +93,29 @@ export default async function CustomerOverviewPage() {
           )}
         </Card>
       </div>
+
+      <Card className="mt-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-tint text-teal-deep">
+            <Package size={20} strokeWidth={1.75} />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold text-body">
+              {parcelCount === 0 ? "Send a parcel" : "Send another parcel"}
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted">
+              Book a delivery across the branch network and follow it from
+              pickup to delivery.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button href="/dashboard/parcels/new">Book a parcel</Button>
+          <Button href="/dashboard/parcels" variant="outline">
+            My parcels
+          </Button>
+        </div>
+      </Card>
     </div>
   );
 }

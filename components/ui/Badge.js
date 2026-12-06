@@ -29,11 +29,17 @@ export function roleTone(role) {
   return roleTones[role] || "neutral";
 }
 
-export default function Badge({ tone = "neutral", className, children }) {
+export default function Badge({
+  tone = "neutral",
+  className,
+  capitalize = true,
+  children,
+}) {
   return (
     <span
       className={clsx(
-        "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium capitalize",
+        "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium",
+        capitalize && "capitalize",
         tones[tone],
         className,
       )}

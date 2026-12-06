@@ -47,7 +47,7 @@ export default function SignupForm({ googleEnabled = false }) {
           label="Mobile number"
           htmlFor="phone"
           error={errors.phone}
-          hint="We use this number for delivery updates."
+          hint="Used by branch staff to contact you about your parcel."
         >
           <Input
             id="phone"

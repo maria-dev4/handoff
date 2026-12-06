@@ -1,6 +1,7 @@
 import {
   Building2,
   LayoutDashboard,
+  Package,
   UserCog,
   UserRound,
   Users,
@@ -9,6 +10,7 @@ import {
 export const NAV = {
   customer: [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+    { href: "/dashboard/parcels", label: "My parcels", icon: Package },
     { href: "/dashboard/profile", label: "Profile", icon: UserRound },
   ],
   operator: [{ href: "/operator", label: "Overview", icon: LayoutDashboard }],
