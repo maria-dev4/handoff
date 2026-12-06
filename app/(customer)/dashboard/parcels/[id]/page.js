@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import CancelParcelForm from "@/components/parcels/CancelParcelForm";
 import ChargeSummary from "@/components/parcels/ChargeSummary";
+import PaymentForm from "@/components/parcels/PaymentForm";
 import StatusBadge from "@/components/parcels/StatusBadge";
 import Alert from "@/components/ui/Alert";
 import Badge from "@/components/ui/Badge";
@@ -61,6 +62,7 @@ export default async function ParcelDetailPage({ params, searchParams }) {
 
   const { parcel, events } = result;
   const canCancel = can(user, "parcel:cancel", parcel);
+  const canPay = can(user, "payment:initiate", parcel);
   const paymentMeta = paymentStatusMeta(parcel.paymentStatus);
 
   return (
@@ -92,6 +94,46 @@ export default async function ParcelDetailPage({ params, searchParams }) {
       {!query.cancelled && parcel.status === "cancelled" ? (
         <Alert tone="info" className="mt-5">
           This parcel was cancelled on {formatDateTime(parcel.cancelledAt)}.
+        </Alert>
+      ) : null}
+
+      {query.payment === "success" && parcel.paymentStatus === "paid" ? (
+        <Alert tone="success" className="mt-5">
+          Payment received. This parcel is now paid.
+        </Alert>
+      ) : null}
+
+      {query.payment === "pending" && parcel.paymentStatus === "unpaid" ? (
+        <Alert tone="info" className="mt-5">
+          We are still confirming your payment. Refresh in a moment to see the
+          latest status.
+        </Alert>
+      ) : null}
+
+      {query.payment === "cancelled" && parcel.paymentStatus === "unpaid" ? (
+        <Alert tone="info" className="mt-5">
+          Payment was cancelled. Your booking is saved and you can pay later.
+        </Alert>
+      ) : null}
+
+      {query.payment === "failed" && parcel.paymentStatus === "unpaid" ? (
+        <Alert tone="warning" className="mt-5">
+          The payment was not completed. Your booking is saved and you can try
+          again.
+        </Alert>
+      ) : null}
+
+      {query.payment === "invalid" && parcel.paymentStatus === "unpaid" ? (
+        <Alert tone="error" className="mt-5">
+          We could not confirm that payment. Nothing was changed and your
+          booking is still unpaid.
+        </Alert>
+      ) : null}
+
+      {query.payment === "error" && parcel.paymentStatus === "unpaid" ? (
+        <Alert tone="error" className="mt-5">
+          We could not reach the payment confirmation service. Your booking is
+          saved; please try again shortly.
         </Alert>
       ) : null}
 
@@ -258,6 +300,25 @@ export default async function ParcelDetailPage({ params, searchParams }) {
         </div>
 
         <div className="space-y-4">
+          {canPay ? (
+            <Card className="p-6">
+              <h2 className="text-base font-semibold text-body">
+                Pay for this parcel
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                Pay the delivery charge securely through SSLCommerz. If you
+                close the payment page, your booking stays saved and you can
+                return to pay later.
+              </p>
+              <div className="mt-4">
+                <PaymentForm
+                  parcelId={String(parcel._id)}
+                  amount={parcel.charge?.total}
+                />
+              </div>
+            </Card>
+          ) : null}
+
           <Card className="p-6">
             <h2 className="text-base font-semibold text-body">
               Charge snapshot
