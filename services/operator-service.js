@@ -1,10 +1,13 @@
+import mongoose from "mongoose";
 import { PARCEL_STATUSES, TERMINAL_STATUSES } from "@/config/statuses";
 import { connectDB } from "@/lib/db";
 import { forbidden } from "@/lib/errors";
 import { pageMeta } from "@/lib/pagination";
 import { authorize } from "@/lib/policy";
 import { searchFilter } from "@/lib/search";
+import CodCollection from "@/models/CodCollection";
 import Parcel from "@/models/Parcel";
+import TrackingEvent from "@/models/TrackingEvent";
 
 export const OPERATOR_TABS = [
   { key: "at_branch", label: "At my branch" },
@@ -98,44 +101,85 @@ export async function getOperatorOverview(actor) {
   await connectDB();
 
   const branchId = branchIdOf(actor);
+  const branchObjectId = mongoose.Types.ObjectId.isValid(branchId)
+    ? new mongoose.Types.ObjectId(branchId)
+    : branchId;
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
+  const receivedStatuses = ["received_at_origin", "received_at_destination"];
 
-  const [atBranch, incoming, outForDelivery, failed, bookedToday, deliveredToday] =
-    await Promise.all([
-      Parcel.countDocuments({
-        currentBranch: branchId,
-        status: { $nin: TERMINAL_STATUSES },
-      }),
-      Parcel.countDocuments({
-        destinationBranch: branchId,
-        status: "in_transit",
-      }),
-      Parcel.countDocuments({
-        destinationBranch: branchId,
-        status: "out_for_delivery",
-      }),
-      Parcel.countDocuments({
-        destinationBranch: branchId,
-        status: "failed",
-      }),
-      Parcel.countDocuments({
-        originBranch: branchId,
-        createdAt: { $gte: startOfDay },
-      }),
-      Parcel.countDocuments({
-        destinationBranch: branchId,
-        status: "delivered",
-        deliveredAt: { $gte: startOfDay },
-      }),
-    ]);
+  const [
+    received,
+    readyToSend,
+    arriving,
+    outForDelivery,
+    delivered,
+    failed,
+    bookedToday,
+    deliveredToday,
+    codTotals,
+    atBranch,
+  ] = await Promise.all([
+    TrackingEvent.countDocuments({
+      branch: branchId,
+      status: { $in: receivedStatuses },
+      at: { $gte: startOfDay },
+    }),
+    Parcel.countDocuments({
+      currentBranch: branchId,
+      status: { $in: receivedStatuses },
+    }),
+    Parcel.countDocuments({
+      destinationBranch: branchId,
+      status: "in_transit",
+    }),
+    Parcel.countDocuments({
+      destinationBranch: branchId,
+      status: "out_for_delivery",
+    }),
+    Parcel.countDocuments({
+      destinationBranch: branchId,
+      status: "delivered",
+    }),
+    Parcel.countDocuments({
+      destinationBranch: branchId,
+      status: "failed",
+    }),
+    Parcel.countDocuments({
+      originBranch: branchId,
+      createdAt: { $gte: startOfDay },
+    }),
+    Parcel.countDocuments({
+      destinationBranch: branchId,
+      status: "delivered",
+      deliveredAt: { $gte: startOfDay },
+    }),
+    CodCollection.aggregate([
+      { $match: { branch: branchObjectId } },
+      {
+        $group: {
+          _id: null,
+          amount: { $sum: "$amountCollected" },
+        },
+      },
+    ]),
+    Parcel.countDocuments({
+      currentBranch: branchId,
+      status: { $nin: TERMINAL_STATUSES },
+    }),
+  ]);
 
   return {
     branch: actor.branch,
-    atBranch,
-    incoming,
+    received,
+    readyToSend,
+    arriving,
     outForDelivery,
+    delivered,
     failed,
+    codCollected: codTotals[0]?.amount || 0,
+    atBranch,
+    incoming: arriving,
     bookedToday,
     deliveredToday,
   };

@@ -113,6 +113,13 @@ export async function cancelParcelAction(previousState, formData) {
   revalidatePath("/dashboard/parcels");
   revalidatePath(`/dashboard/parcels/${parsed.data.parcelId}`);
 
+  if (access.user.role === "admin") {
+    revalidatePath("/admin");
+    revalidatePath("/admin/parcels");
+    revalidatePath(`/admin/parcels/${parsed.data.parcelId}`);
+    revalidatePath("/admin/payments");
+  }
+
   return {
     ok: true,
     message: "Parcel cancelled. It will not move through the network.",

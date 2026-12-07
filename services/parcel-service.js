@@ -6,6 +6,7 @@ import { pageMeta } from "@/lib/pagination";
 import { authorize, parcelScope } from "@/lib/policy";
 import { searchFilter } from "@/lib/search";
 import { generateTrackingId } from "@/lib/tracking-id";
+import "@/models/User";
 import Branch from "@/models/Branch";
 import Parcel from "@/models/Parcel";
 import TrackingEvent from "@/models/TrackingEvent";
@@ -186,11 +187,14 @@ export async function listParcels(actor, options = {}) {
   if (PARCEL_STATUSES.includes(options.status)) {
     clauses.push({ status: options.status });
   }
+  if (["prepaid", "cod"].includes(options.paymentMethod)) {
+    clauses.push({ paymentMethod: options.paymentMethod });
+  }
 
   const filter = clauses.length === 1 ? clauses[0] : { $and: clauses };
   const total = await Parcel.countDocuments(filter);
   const meta = pageMeta(total, options.page);
-  const parcels = await Parcel.find(filter)
+  const query = Parcel.find(filter)
     .populate({ path: "originBranch", select: "name code district division" })
     .populate({
       path: "destinationBranch",
@@ -198,8 +202,13 @@ export async function listParcels(actor, options = {}) {
     })
     .sort({ createdAt: -1, _id: -1 })
     .skip(meta.skip)
-    .limit(meta.limit)
-    .lean();
+    .limit(meta.limit);
+
+  if (options.withCustomer) {
+    query.populate({ path: "customer", select: "name email phone" });
+  }
+
+  const parcels = await query.lean();
 
   return { parcels, ...meta };
 }
@@ -211,21 +220,31 @@ export async function countParcels(actor) {
   return Parcel.countDocuments(parcelScope(actor));
 }
 
-export async function getParcelForActor(actor, id) {
+export async function getParcelForActor(actor, id, options = {}) {
   if (!isObjectId(id)) {
     throw notFound("Parcel not found.");
   }
 
   await connectDB();
 
-  const parcel = await Parcel.findById(id)
+  const query = Parcel.findById(id)
     .populate({ path: "originBranch", select: "name code district division" })
     .populate({
       path: "destinationBranch",
       select: "name code district division",
     })
-    .populate({ path: "currentBranch", select: "name code district division" })
-    .lean();
+    .populate({
+      path: "currentBranch",
+      select: "name code district division",
+    });
+
+  if (options.withPeople) {
+    query
+      .populate({ path: "customer", select: "name email phone" })
+      .populate({ path: "createdBy", select: "name email" });
+  }
+
+  const parcel = await query.lean();
 
   if (!parcel) {
     throw notFound("Parcel not found.");

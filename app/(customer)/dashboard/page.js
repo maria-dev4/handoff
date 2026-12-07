@@ -1,17 +1,21 @@
-import { CheckCircle2, Package, UserRound } from "lucide-react";
+import { CheckCircle2, CreditCard, Package, UserRound } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import PageHeader from "@/components/ui/PageHeader";
 import { requireRole } from "@/lib/auth/current-user";
-import { formatDate } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { countParcels } from "@/services/parcel-service";
+import { getCustomerPaymentSummary } from "@/services/payment-service";
 
 export const metadata = { title: "Overview" };
 
 export default async function CustomerOverviewPage() {
   const user = await requireRole("customer");
   const firstName = user.name.split(" ")[0];
-  const parcelCount = await countParcels(user);
+  const [parcelCount, paymentSummary] = await Promise.all([
+    countParcels(user),
+    getCustomerPaymentSummary(user),
+  ]);
   const missing = [];
 
   if (!user.phone) {
@@ -115,6 +119,58 @@ export default async function CustomerOverviewPage() {
             My parcels
           </Button>
         </div>
+      </Card>
+
+      <Card className="mt-4 p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-tint text-teal-deep">
+              <CreditCard size={20} strokeWidth={1.75} />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-body">Payments</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                {paymentSummary.pendingCount > 0
+                  ? `${paymentSummary.pendingCount} prepaid ${
+                      paymentSummary.pendingCount === 1
+                        ? "booking is"
+                        : "bookings are"
+                    } still waiting for payment.`
+                  : "Your prepaid charges are settled. Review every online payment and cash collection here."}
+              </p>
+            </div>
+          </div>
+          <Button href="/dashboard/payments" variant="secondary">
+            Payment history
+          </Button>
+        </div>
+
+        <dl className="mt-5 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted">
+              Paid online
+            </dt>
+            <dd className="mt-1 text-lg font-semibold tracking-tight text-body">
+              {formatCurrency(paymentSummary.paid)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted">
+              Pending prepaid
+            </dt>
+            <dd className="mt-1 text-lg font-semibold tracking-tight text-body">
+              {formatCurrency(paymentSummary.pending)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted">
+              COD collected
+            </dt>
+            <dd className="mt-1 text-lg font-semibold tracking-tight text-body">
+              {formatCurrency(paymentSummary.codCollected)}
+            </dd>
+          </div>
+        </dl>
       </Card>
     </div>
   );

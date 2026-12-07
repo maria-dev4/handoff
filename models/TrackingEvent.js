@@ -43,6 +43,7 @@ const trackingEventSchema = new mongoose.Schema(
 );
 
 trackingEventSchema.index({ parcel: 1, at: 1 });
+trackingEventSchema.index({ branch: 1, status: 1, at: -1 });
 
 const appendOnlyError = () =>
   new Error("Tracking events are append-only and cannot be changed.");

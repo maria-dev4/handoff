@@ -52,6 +52,13 @@ export const PAYMENT_STATUS_META = {
   na: { label: "Pay on delivery", tone: "neutral" },
 };
 
+export const PAYMENT_OUTCOME_META = {
+  pending: { label: "Pending", tone: "warning" },
+  paid: { label: "Paid", tone: "success" },
+  failed: { label: "Failed", tone: "danger" },
+  cancelled: { label: "Cancelled", tone: "neutral" },
+};
+
 export function parcelStatusMeta(status) {
   return PARCEL_STATUS_META[status] || { label: status, tone: "neutral" };
 }
@@ -62,4 +69,8 @@ export function paymentMethodLabel(method) {
 
 export function paymentStatusMeta(status) {
   return PAYMENT_STATUS_META[status] || { label: status, tone: "neutral" };
+}
+
+export function paymentOutcomeMeta(status) {
+  return PAYMENT_OUTCOME_META[status] || { label: status, tone: "neutral" };
 }

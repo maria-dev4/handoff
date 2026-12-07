@@ -87,7 +87,10 @@ const paymentSchema = new mongoose.Schema(
 );
 
 paymentSchema.index({ parcel: 1, status: 1 });
+paymentSchema.index({ customer: 1, createdAt: -1 });
+paymentSchema.index({ customer: 1, status: 1 });
 paymentSchema.index({ status: 1, createdAt: -1 });
+paymentSchema.index({ status: 1, paidAt: -1 });
 paymentSchema.index(
   { parcel: 1 },
   { unique: true, partialFilterExpression: { status: "paid" } },

@@ -2,11 +2,11 @@ import clsx from "clsx";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-function pageHref(basePath, params, page) {
+function pageHref(basePath, params, page, pageKey) {
   const search = new URLSearchParams();
 
   for (const [key, value] of Object.entries(params || {})) {
-    if (["page", "created", "updated"].includes(key)) {
+    if (["page", "created", "updated", pageKey].includes(key)) {
       continue;
     }
     if (value == null || value === "" || value === "all") {
@@ -16,7 +16,7 @@ function pageHref(basePath, params, page) {
   }
 
   if (page > 1) {
-    search.set("page", String(page));
+    search.set(pageKey, String(page));
   }
 
   const query = search.toString();
@@ -38,6 +38,7 @@ export default function Pagination({
   total,
   basePath,
   params,
+  pageKey = "page",
 }) {
   return (
     <div className="flex flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -50,7 +51,7 @@ export default function Pagination({
         <nav className="flex items-center gap-1" aria-label="Pagination">
           {page > 1 ? (
             <Link
-              href={pageHref(basePath, params, page - 1)}
+              href={pageHref(basePath, params, page - 1, pageKey)}
               className={clsx(
                 itemClass,
                 "border-line text-body hover:bg-page",
@@ -74,7 +75,7 @@ export default function Pagination({
           {pageNumbers(page, pages).map((number) => (
             <Link
               key={number}
-              href={pageHref(basePath, params, number)}
+              href={pageHref(basePath, params, number, pageKey)}
               aria-current={number === page ? "page" : undefined}
               className={clsx(
                 itemClass,
@@ -89,7 +90,7 @@ export default function Pagination({
 
           {page < pages ? (
             <Link
-              href={pageHref(basePath, params, page + 1)}
+              href={pageHref(basePath, params, page + 1, pageKey)}
               className={clsx(
                 itemClass,
                 "border-line text-body hover:bg-page",

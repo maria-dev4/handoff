@@ -2,47 +2,78 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  Banknote,
   CalendarCheck,
+  CheckCircle2,
   Inbox,
   Package,
   Send,
+  Truck,
 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import PageHeader from "@/components/ui/PageHeader";
+import StatCard from "@/components/ui/StatCard";
 import { requireRole } from "@/lib/auth/current-user";
+import { formatCurrency } from "@/lib/format";
 import { getOperatorOverview } from "@/services/operator-service";
 
 export const metadata = { title: "Operator overview" };
 
 const stats = [
   {
-    key: "atBranch",
-    label: "At my branch",
-    tab: "at_branch",
-    icon: Package,
-    description: "Parcels waiting for your team",
+    key: "received",
+    label: "Received",
+    href: "/operator/parcels?tab=at_branch",
+    icon: Inbox,
+    description: "Received at your branch today",
   },
   {
-    key: "incoming",
-    label: "Incoming",
-    tab: "incoming",
-    icon: Inbox,
+    key: "readyToSend",
+    label: "Ready to send",
+    href: "/operator/parcels?tab=at_branch",
+    icon: Package,
+    description: "Waiting at your branch",
+  },
+  {
+    key: "arriving",
+    label: "Arriving",
+    href: "/operator/parcels?tab=incoming",
+    icon: Truck,
     description: "In transit to this branch",
+    tone: "warning",
   },
   {
     key: "outForDelivery",
     label: "Out for delivery",
-    tab: "at_branch",
+    href: "/operator/parcels?tab=at_branch&status=out_for_delivery",
     icon: Send,
     description: "With a rider right now",
+    tone: "info",
+  },
+  {
+    key: "delivered",
+    label: "Delivered",
+    href: "/operator/parcels?tab=destined_here&status=delivered",
+    icon: CheckCircle2,
+    description: "Completed at this branch",
+    tone: "success",
   },
   {
     key: "failed",
-    label: "Failed attempts",
-    tab: "at_branch",
+    label: "Failed",
+    href: "/operator/parcels?tab=destined_here&status=failed",
     icon: AlertTriangle,
     description: "Waiting for a retry",
+    tone: "danger",
+  },
+  {
+    key: "codCollected",
+    label: "COD collected",
+    href: "/operator/parcels?tab=destined_here&status=delivered",
+    icon: Banknote,
+    description: "Cash recorded at this branch",
+    money: true,
   },
 ];
 
@@ -70,27 +101,21 @@ export default async function OperatorOverviewPage() {
       />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <Link
-              key={stat.label}
-              href={`/operator/parcels?tab=${stat.tab}`}
-              className="focus-ring group rounded-xl border border-line bg-card p-5 shadow-card transition-colors hover:border-teal/50"
-            >
-              <div className="flex items-center justify-between">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-tint text-teal-deep">
-                  <Icon size={17} strokeWidth={1.75} />
-                </span>
-                <span className="text-2xl font-semibold tracking-tight text-body">
-                  {overview[stat.key]}
-                </span>
-              </div>
-              <p className="mt-3 text-sm font-medium text-body">{stat.label}</p>
-              <p className="mt-0.5 text-xs text-muted">{stat.description}</p>
-            </Link>
-          );
-        })}
+        {stats.map((stat) => (
+          <StatCard
+            key={stat.key}
+            label={stat.label}
+            value={
+              stat.money
+                ? formatCurrency(overview[stat.key])
+                : overview[stat.key]
+            }
+            description={stat.description}
+            icon={stat.icon}
+            href={stat.href}
+            tone={stat.tone}
+          />
+        ))}
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">

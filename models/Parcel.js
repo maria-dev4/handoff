@@ -152,10 +152,15 @@ const parcelSchema = new mongoose.Schema(
 
 parcelSchema.index({ customer: 1, createdAt: -1 });
 parcelSchema.index({ originBranch: 1, status: 1 });
+parcelSchema.index({ originBranch: 1, createdAt: -1 });
 parcelSchema.index({ destinationBranch: 1, status: 1 });
+parcelSchema.index({ destinationBranch: 1, status: 1, deliveredAt: -1 });
 parcelSchema.index({ currentBranch: 1, status: 1 });
 parcelSchema.index({ status: 1, createdAt: -1 });
+parcelSchema.index({ status: 1, paymentMethod: 1, "cod.collectedAt": -1 });
 parcelSchema.index({ paymentStatus: 1 });
+parcelSchema.index({ paymentMethod: 1, paymentStatus: 1, status: 1 });
+parcelSchema.index({ customer: 1, paymentMethod: 1, paymentStatus: 1 });
 
 export default mongoose.models.Parcel ||
   mongoose.model("Parcel", parcelSchema);

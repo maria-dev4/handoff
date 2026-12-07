@@ -7,14 +7,18 @@ import {
   isDuplicateKey,
   notFound,
 } from "@/lib/errors";
+import { pageMeta } from "@/lib/pagination";
 import { authorize } from "@/lib/policy";
+import { escapeRegex, searchFilter } from "@/lib/search";
 import {
   createPaymentSession,
   sslcommerzConfig,
   validateTransaction,
 } from "@/lib/sslcommerz";
 import { connectDB } from "@/lib/db";
-import Payment from "@/models/Payment";
+import "@/models/Branch";
+import "@/models/User";
+import Payment, { PAYMENT_STATUSES } from "@/models/Payment";
 import Parcel from "@/models/Parcel";
 
 const MAX_ATTEMPTS = 5;
@@ -415,4 +419,258 @@ export async function handlePaymentCallback(payload) {
   await cancelOtherPending(claimed);
 
   return { outcome: "paid", parcelId };
+}
+
+export async function listAdminPayments(actor, options = {}) {
+  authorize(actor, "admin:read");
+  await connectDB();
+
+  const clauses = [];
+
+  if (PAYMENT_STATUSES.includes(options.status)) {
+    clauses.push({ status: options.status });
+  }
+
+  const term = String(options.search || "").trim();
+
+  if (term) {
+    const pattern = new RegExp(escapeRegex(term), "i");
+    const parcels = await Parcel.find({ trackingId: pattern })
+      .select("_id")
+      .limit(50)
+      .lean();
+
+    clauses.push({
+      $or: [
+        { tranId: pattern },
+        ...(parcels.length
+          ? [{ parcel: { $in: parcels.map((parcel) => parcel._id) } }]
+          : []),
+      ],
+    });
+  }
+
+  const filter = clauses.length > 0 ? { $and: clauses } : {};
+  const total = await Payment.countDocuments(filter);
+  const meta = pageMeta(total, options.page);
+  const payments = await Payment.find(filter)
+    .populate({
+      path: "parcel",
+      select: "trackingId status paymentMethod charge.total",
+    })
+    .populate({ path: "customer", select: "name email" })
+    .sort({ createdAt: -1, _id: -1 })
+    .skip(meta.skip)
+    .limit(meta.limit)
+    .lean();
+
+  return { payments, ...meta };
+}
+
+export async function getPaymentMonitoringSummary(actor) {
+  authorize(actor, "admin:read");
+  await connectDB();
+
+  const [byStatus, cod] = await Promise.all([
+    Payment.aggregate([
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+          amount: { $sum: "$amount" },
+        },
+      },
+    ]),
+    Parcel.aggregate([
+      { $match: { status: "delivered", paymentMethod: "cod" } },
+      {
+        $group: {
+          _id: null,
+          count: { $sum: 1 },
+          amount: { $sum: { $ifNull: ["$cod.collected", 0] } },
+        },
+      },
+    ]),
+  ]);
+
+  const statuses = Object.fromEntries(byStatus.map((row) => [row._id, row]));
+
+  return {
+    paid: statuses.paid?.amount || 0,
+    paidCount: statuses.paid?.count || 0,
+    pending: statuses.pending?.amount || 0,
+    pendingCount: statuses.pending?.count || 0,
+    failedCount: statuses.failed?.count || 0,
+    cancelledCount: statuses.cancelled?.count || 0,
+    codCollected: cod[0]?.amount || 0,
+    codCount: cod[0]?.count || 0,
+  };
+}
+
+export async function listAdminCod(actor, options = {}) {
+  authorize(actor, "admin:read");
+  await connectDB();
+
+  const clauses = [
+    { paymentMethod: "cod" },
+    { status: "delivered" },
+    { "cod.collected": { $gt: 0 } },
+  ];
+
+  const term = searchFilter(
+    ["trackingId", "receiver.name", "receiver.phone"],
+    options.search,
+  );
+
+  if (term) {
+    clauses.push(term);
+  }
+
+  if (isObjectId(options.branch)) {
+    clauses.push({ destinationBranch: options.branch });
+  }
+
+  const filter = { $and: clauses };
+  const total = await Parcel.countDocuments(filter);
+  const meta = pageMeta(total, options.page);
+  const parcels = await Parcel.find(filter)
+    .populate({ path: "destinationBranch", select: "name code" })
+    .populate({ path: "customer", select: "name email" })
+    .populate({ path: "cod.collectedBy", select: "name email" })
+    .sort({ "cod.collectedAt": -1, _id: -1 })
+    .skip(meta.skip)
+    .limit(meta.limit)
+    .lean();
+
+  return { parcels, ...meta };
+}
+
+export async function listCustomerPayments(actor, options = {}) {
+  authorize(actor, "payment:list");
+  await connectDB();
+
+  const clauses = [{ customer: actor._id }];
+
+  if (PAYMENT_STATUSES.includes(options.status)) {
+    clauses.push({ status: options.status });
+  }
+
+  const term = String(options.search || "").trim();
+
+  if (term) {
+    const pattern = new RegExp(escapeRegex(term), "i");
+    const parcels = await Parcel.find({
+      customer: actor._id,
+      trackingId: pattern,
+    })
+      .select("_id")
+      .limit(50)
+      .lean();
+
+    clauses.push({
+      $or: [
+        { tranId: pattern },
+        ...(parcels.length
+          ? [{ parcel: { $in: parcels.map((parcel) => parcel._id) } }]
+          : []),
+      ],
+    });
+  }
+
+  const filter = { $and: clauses };
+  const total = await Payment.countDocuments(filter);
+  const meta = pageMeta(total, options.page);
+  const payments = await Payment.find(filter)
+    .populate({
+      path: "parcel",
+      select: "trackingId status paymentMethod charge.total",
+    })
+    .sort({ createdAt: -1, _id: -1 })
+    .skip(meta.skip)
+    .limit(meta.limit)
+    .lean();
+
+  return { payments, ...meta };
+}
+
+export async function listPendingPrepaidParcels(actor, options = {}) {
+  authorize(actor, "payment:list");
+  await connectDB();
+
+  const filter = {
+    customer: actor._id,
+    paymentMethod: "prepaid",
+    paymentStatus: "unpaid",
+    status: { $nin: ["cancelled", "delivered"] },
+  };
+
+  const total = await Parcel.countDocuments(filter);
+  const meta = pageMeta(total, options.page, 5);
+  const parcels = await Parcel.find(filter)
+    .populate({ path: "originBranch", select: "name code district" })
+    .populate({ path: "destinationBranch", select: "name code district" })
+    .sort({ createdAt: -1, _id: -1 })
+    .skip(meta.skip)
+    .limit(meta.limit)
+    .lean();
+
+  return { parcels, ...meta };
+}
+
+export async function getCustomerPaymentSummary(actor) {
+  authorize(actor, "payment:list");
+  await connectDB();
+
+  const [paid, pending, cod] = await Promise.all([
+    Payment.aggregate([
+      { $match: { customer: actor._id, status: "paid" } },
+      {
+        $group: {
+          _id: null,
+          count: { $sum: 1 },
+          amount: { $sum: "$amount" },
+        },
+      },
+    ]),
+    Parcel.aggregate([
+      {
+        $match: {
+          customer: actor._id,
+          paymentMethod: "prepaid",
+          paymentStatus: "unpaid",
+          status: { $nin: ["cancelled", "delivered"] },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          count: { $sum: 1 },
+          amount: { $sum: "$charge.total" },
+        },
+      },
+    ]),
+    Parcel.aggregate([
+      {
+        $match: {
+          customer: actor._id,
+          status: "delivered",
+          paymentMethod: "cod",
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          amount: { $sum: { $ifNull: ["$cod.collected", 0] } },
+        },
+      },
+    ]),
+  ]);
+
+  return {
+    paid: paid[0]?.amount || 0,
+    paidCount: paid[0]?.count || 0,
+    pending: pending[0]?.amount || 0,
+    pendingCount: pending[0]?.count || 0,
+    codCollected: cod[0]?.amount || 0,
+  };
 }

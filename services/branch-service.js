@@ -54,6 +54,14 @@ export async function listActiveBranches() {
   return Branch.find({ isActive: true }).sort({ name: 1 }).lean();
 }
 
+export async function listBranchOptions() {
+  await connectDB();
+  return Branch.find({})
+    .select("name code isActive")
+    .sort({ name: 1 })
+    .lean();
+}
+
 export async function getBranchById(id) {
   if (!isObjectId(id)) {
     return null;
