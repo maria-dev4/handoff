@@ -9,10 +9,13 @@ import Divider from "@/components/ui/Divider";
 import Field from "@/components/ui/Field";
 import GoogleButton from "@/components/auth/GoogleButton";
 import Input from "@/components/ui/Input";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function SignupForm({ googleEnabled = false }) {
   const [state, formAction, pending] = useActionState(signupAction, {});
   const errors = state?.fieldErrors || {};
+
+  useActionToast(state);
 
   return (
     <div className="mt-6 space-y-5">
@@ -93,7 +96,7 @@ export default function SignupForm({ googleEnabled = false }) {
             />
           </Field>
         </div>
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full" loading={pending}>
           {pending ? "Creating account…" : "Create account"}
           {pending ? null : <ArrowRight size={16} strokeWidth={2} />}
         </Button>

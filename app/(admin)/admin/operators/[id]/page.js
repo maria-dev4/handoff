@@ -39,7 +39,7 @@ export default async function OperatorDetailPage({ params }) {
         title={operator.name}
         description={operator.email}
         action={
-          <Button href="/admin/operators" variant="outline" size="sm">
+          <Button href="/admin/operators" variant="secondary" size="sm">
             Back to operators
           </Button>
         }

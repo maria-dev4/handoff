@@ -13,7 +13,10 @@ export const NAV = {
     { href: "/dashboard/parcels", label: "My parcels", icon: Package },
     { href: "/dashboard/profile", label: "Profile", icon: UserRound },
   ],
-  operator: [{ href: "/operator", label: "Overview", icon: LayoutDashboard }],
+  operator: [
+    { href: "/operator", label: "Overview", icon: LayoutDashboard },
+    { href: "/operator/parcels", label: "Parcels", icon: Package },
+  ],
   admin: [
     { href: "/admin", label: "Overview", icon: LayoutDashboard },
     { href: "/admin/branches", label: "Branches", icon: Building2 },

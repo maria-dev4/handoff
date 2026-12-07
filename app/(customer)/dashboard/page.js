@@ -27,7 +27,7 @@ export default async function CustomerOverviewPage() {
         title={`Welcome, ${firstName}`}
         description="Your Handoff account is ready. Book a parcel, follow its journey and keep your contact details up to date."
         action={
-          <Button href="/dashboard/profile" variant="outline">
+          <Button href="/dashboard/profile" variant="secondary">
             <UserRound size={16} strokeWidth={1.75} />
             Edit profile
           </Button>
@@ -111,7 +111,7 @@ export default async function CustomerOverviewPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button href="/dashboard/parcels/new">Book a parcel</Button>
-          <Button href="/dashboard/parcels" variant="outline">
+          <Button href="/dashboard/parcels" variant="secondary">
             My parcels
           </Button>
         </div>

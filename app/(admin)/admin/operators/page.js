@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Plus, UserCog } from "lucide-react";
 import UserStatusForm from "@/components/admin/UserStatusForm";
-import Alert from "@/components/ui/Alert";
 import Badge, { statusTone } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -46,18 +45,6 @@ export default async function OperatorsPage({ searchParams }) {
           </Button>
         }
       />
-
-      {params.created === "1" ? (
-        <Alert tone="success" className="mt-5">
-          Operator created.
-        </Alert>
-      ) : null}
-
-      {params.updated === "1" ? (
-        <Alert tone="success" className="mt-5">
-          Operator updated.
-        </Alert>
-      ) : null}
 
       <Card className="mt-6 overflow-hidden">
         <form

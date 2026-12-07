@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { setUserStatusAction } from "@/actions/admin";
 import Button from "@/components/ui/Button";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function UserStatusForm({
   userId,
@@ -14,6 +15,8 @@ export default function UserStatusForm({
     {},
   );
 
+  useActionToast(state, { refreshOnSuccess: true });
+
   return (
     <form action={formAction} className="flex flex-col items-end gap-1">
       <input type="hidden" name="userId" value={userId} />
@@ -24,7 +27,7 @@ export default function UserStatusForm({
             name="status"
             value="active"
             size="sm"
-            disabled={pending}
+            loading={pending}
           >
             Reactivate
           </Button>
@@ -36,8 +39,8 @@ export default function UserStatusForm({
             name="status"
             value="suspended"
             size="sm"
-            variant="outline"
-            disabled={pending}
+            variant="dangerOutline"
+            loading={pending}
           >
             Suspend
           </Button>
@@ -49,20 +52,13 @@ export default function UserStatusForm({
             name="status"
             value="deactivated"
             size="sm"
-            variant="ghost"
-            className="text-danger hover:bg-status-failed"
-            disabled={pending}
+            variant="dangerOutline"
+            loading={pending}
           >
             Deactivate
           </Button>
         ) : null}
       </div>
-      {state?.message && !state?.ok ? (
-        <p className="text-xs text-danger">{state.message}</p>
-      ) : null}
-      {state?.ok ? (
-        <p className="text-xs text-teal-deep">{state.message}</p>
-      ) : null}
     </form>
   );
 }

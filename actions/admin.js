@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { AppError } from "@/lib/errors";
+import { setFlash } from "@/lib/flash-server";
 import { authorize } from "@/lib/policy";
 import { formObject, zodFieldErrors } from "@/lib/validation";
 import {
@@ -87,7 +88,8 @@ export async function createBranchAction(previousState, formData) {
 
   revalidatePath("/admin/branches");
   revalidatePath("/admin/operators");
-  redirect("/admin/branches?created=1");
+  await setFlash({ tone: "success", message: "Branch created." });
+  redirect("/admin/branches");
 }
 
 export async function updateBranchAction(previousState, formData) {
@@ -115,7 +117,8 @@ export async function updateBranchAction(previousState, formData) {
   revalidatePath("/admin/branches");
   revalidatePath(`/admin/branches/${branchId}`);
   revalidatePath("/admin/operators");
-  redirect("/admin/branches?updated=1");
+  await setFlash({ tone: "success", message: "Branch details updated." });
+  redirect("/admin/branches");
 }
 
 export async function toggleBranchStatusAction(previousState, formData) {
@@ -173,7 +176,8 @@ export async function createOperatorAction(previousState, formData) {
 
   revalidatePath("/admin/operators");
   revalidatePath("/admin/users");
-  redirect("/admin/operators?created=1");
+  await setFlash({ tone: "success", message: "Operator created." });
+  redirect("/admin/operators");
 }
 
 export async function updateOperatorAction(previousState, formData) {
@@ -201,7 +205,11 @@ export async function updateOperatorAction(previousState, formData) {
   revalidatePath("/admin/operators");
   revalidatePath(`/admin/operators/${operatorId}`);
   revalidatePath("/admin/users");
-  redirect("/admin/operators?updated=1");
+  await setFlash({
+    tone: "success",
+    message: "Operator updated. Branch assignment saved.",
+  });
+  redirect("/admin/operators");
 }
 
 export async function setUserStatusAction(previousState, formData) {

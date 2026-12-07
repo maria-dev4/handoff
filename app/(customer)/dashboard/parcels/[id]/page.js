@@ -44,10 +44,9 @@ function DetailRow({ label, children }) {
   );
 }
 
-export default async function ParcelDetailPage({ params, searchParams }) {
+export default async function ParcelDetailPage({ params }) {
   const user = await requireRole("customer");
   const { id } = await params;
-  const query = await searchParams;
 
   let result;
 
@@ -73,67 +72,15 @@ export default async function ParcelDetailPage({ params, searchParams }) {
           parcel.originBranch?.district
         } to ${parcel.destinationBranch?.district}`}
         action={
-          <Button href="/dashboard/parcels" variant="outline" size="sm">
+          <Button href="/dashboard/parcels" variant="secondary" size="sm">
             Back to my parcels
           </Button>
         }
       />
 
-      {query.booked === "1" ? (
-        <Alert tone="success" className="mt-5">
-          Parcel booked. Your tracking ID is {parcel.trackingId}.
-        </Alert>
-      ) : null}
-
-      {query.cancelled === "1" ? (
-        <Alert tone="success" className="mt-5">
-          Parcel cancelled. It will not move through the network.
-        </Alert>
-      ) : null}
-
-      {!query.cancelled && parcel.status === "cancelled" ? (
+      {parcel.status === "cancelled" ? (
         <Alert tone="info" className="mt-5">
           This parcel was cancelled on {formatDateTime(parcel.cancelledAt)}.
-        </Alert>
-      ) : null}
-
-      {query.payment === "success" && parcel.paymentStatus === "paid" ? (
-        <Alert tone="success" className="mt-5">
-          Payment received. This parcel is now paid.
-        </Alert>
-      ) : null}
-
-      {query.payment === "pending" && parcel.paymentStatus === "unpaid" ? (
-        <Alert tone="info" className="mt-5">
-          We are still confirming your payment. Refresh in a moment to see the
-          latest status.
-        </Alert>
-      ) : null}
-
-      {query.payment === "cancelled" && parcel.paymentStatus === "unpaid" ? (
-        <Alert tone="info" className="mt-5">
-          Payment was cancelled. Your booking is saved and you can pay later.
-        </Alert>
-      ) : null}
-
-      {query.payment === "failed" && parcel.paymentStatus === "unpaid" ? (
-        <Alert tone="warning" className="mt-5">
-          The payment was not completed. Your booking is saved and you can try
-          again.
-        </Alert>
-      ) : null}
-
-      {query.payment === "invalid" && parcel.paymentStatus === "unpaid" ? (
-        <Alert tone="error" className="mt-5">
-          We could not confirm that payment. Nothing was changed and your
-          booking is still unpaid.
-        </Alert>
-      ) : null}
-
-      {query.payment === "error" && parcel.paymentStatus === "unpaid" ? (
-        <Alert tone="error" className="mt-5">
-          We could not reach the payment confirmation service. Your booking is
-          saved; please try again shortly.
         </Alert>
       ) : null}
 

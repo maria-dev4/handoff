@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { cancelParcelAction } from "@/actions/parcels";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function CancelParcelForm({ parcelId }) {
   const [state, formAction, pending] = useActionState(
@@ -11,6 +12,8 @@ export default function CancelParcelForm({ parcelId }) {
     {},
   );
   const [confirming, setConfirming] = useState(false);
+
+  useActionToast(state, { refreshOnSuccess: true });
 
   return (
     <div>
@@ -27,7 +30,7 @@ export default function CancelParcelForm({ parcelId }) {
           </Alert>
           <form action={formAction} className="mt-3 flex flex-wrap gap-2">
             <input type="hidden" name="parcelId" value={parcelId} />
-            <Button type="submit" variant="danger" size="sm" disabled={pending}>
+            <Button type="submit" variant="danger" size="sm" loading={pending}>
               {pending ? "Cancelling…" : "Yes, cancel parcel"}
             </Button>
             <Button
@@ -44,7 +47,7 @@ export default function CancelParcelForm({ parcelId }) {
       ) : (
         <Button
           type="button"
-          variant="outline"
+          variant="dangerOutline"
           size="sm"
           onClick={() => setConfirming(true)}
         >

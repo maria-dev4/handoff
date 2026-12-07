@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { AppError } from "@/lib/errors";
+import { setFlash } from "@/lib/flash-server";
 import { authorize } from "@/lib/policy";
 import { formObject, zodFieldErrors } from "@/lib/validation";
 import { cancelParcelSchema, parcelSchema } from "@/lib/validators/parcel";
@@ -83,7 +84,11 @@ export async function createParcelAction(previousState, formData) {
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/parcels");
 
-  redirect(`/dashboard/parcels/${parcel._id}?booked=1`);
+  await setFlash({
+    tone: "success",
+    message: `Parcel booked. Your tracking ID is ${parcel.trackingId}.`,
+  });
+  redirect(`/dashboard/parcels/${parcel._id}`);
 }
 
 export async function cancelParcelAction(previousState, formData) {
@@ -108,5 +113,9 @@ export async function cancelParcelAction(previousState, formData) {
   revalidatePath("/dashboard/parcels");
   revalidatePath(`/dashboard/parcels/${parsed.data.parcelId}`);
 
-  redirect(`/dashboard/parcels/${parsed.data.parcelId}?cancelled=1`);
+  return {
+    ok: true,
+    message: "Parcel cancelled. It will not move through the network.",
+    fieldErrors: {},
+  };
 }

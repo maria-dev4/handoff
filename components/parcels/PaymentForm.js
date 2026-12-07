@@ -6,12 +6,15 @@ import { initiatePaymentAction } from "@/actions/payments";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import { formatCurrency } from "@/lib/format";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function PaymentForm({ parcelId, amount }) {
   const [state, formAction, pending] = useActionState(
     initiatePaymentAction,
     {},
   );
+
+  useActionToast(state);
 
   return (
     <div>
@@ -23,7 +26,7 @@ export default function PaymentForm({ parcelId, amount }) {
 
       <form action={formAction}>
         <input type="hidden" name="parcelId" value={parcelId} />
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full" loading={pending}>
           <ShieldCheck size={16} strokeWidth={2} />
           {pending
             ? "Starting payment…"

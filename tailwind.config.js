@@ -18,6 +18,8 @@ module.exports = {
           tint: "#D8F1EE",
           deep: "#0B5A50",
         },
+        edge: "#D5D9DE",
+        "edge-dark": "#3A3F4A",
         ink: "#10201E",
         page: "#F3F5F6",
         card: "#FFFFFF",

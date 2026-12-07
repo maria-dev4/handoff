@@ -19,6 +19,14 @@ export const FAILURE_REASONS = [
   "other",
 ];
 
+export const FAILURE_REASON_LABELS = {
+  recipient_unavailable: "Recipient unavailable",
+  wrong_address: "Wrong address",
+  recipient_refused: "Recipient refused",
+  phone_unreachable: "Phone unreachable",
+  other: "Other",
+};
+
 export const PARCEL_STATUS_META = {
   booked: { label: "Booked", tone: "info" },
   received_at_origin: { label: "Received at origin", tone: "warning" },

@@ -27,7 +27,7 @@ export default async function BranchDetailPage({ params }) {
         title={branch.name}
         description={`${branch.code} · ${branch.district}, ${branch.division}`}
         action={
-          <Button href="/admin/branches" variant="outline" size="sm">
+          <Button href="/admin/branches" variant="secondary" size="sm">
             Back to branches
           </Button>
         }

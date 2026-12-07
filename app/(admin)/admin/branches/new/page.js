@@ -15,7 +15,7 @@ export default async function NewBranchPage() {
         title="Add branch"
         description="Create a branch in the Bangla Express network. You can change its availability at any time."
         action={
-          <Button href="/admin/branches" variant="outline" size="sm">
+          <Button href="/admin/branches" variant="secondary" size="sm">
             Back to branches
           </Button>
         }

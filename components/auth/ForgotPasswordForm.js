@@ -7,6 +7,7 @@ import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
 import Input from "@/components/ui/Input";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState(
@@ -14,6 +15,8 @@ export default function ForgotPasswordForm() {
     {},
   );
   const errors = state?.fieldErrors || {};
+
+  useActionToast(state);
 
   return (
     <div className="mt-6 space-y-5">
@@ -54,7 +57,7 @@ export default function ForgotPasswordForm() {
             aria-invalid={Boolean(errors.email)}
           />
         </Field>
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full" loading={pending}>
           {pending ? "Sending…" : "Send reset link"}
           {pending ? null : <ArrowRight size={16} strokeWidth={2} />}
         </Button>

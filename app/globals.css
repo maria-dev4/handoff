@@ -39,8 +39,71 @@
   }
 }
 
+@layer components {
+  .btn-primary {
+    background-image: linear-gradient(135deg, #1e9f8f 0%, #5ed8c8 100%);
+    color: #10201e;
+    box-shadow: 0 6px 16px rgba(30, 159, 143, 0.3);
+  }
+
+  .btn-primary:hover {
+    background-image: linear-gradient(135deg, #24ae9c 0%, #74e3d4 100%);
+    box-shadow: 0 8px 20px rgba(30, 159, 143, 0.38);
+  }
+
+  .btn-primary:disabled,
+  .btn-primary[aria-disabled="true"] {
+    background-image: none;
+    background-color: #eceef1;
+    color: #8a93a1;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .branch-pin {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    border: 3px solid #ffffff;
+    background-color: #2bb5a3;
+    box-shadow: 0 4px 10px rgba(11, 90, 80, 0.35);
+    transition: transform 150ms ease;
+  }
+
+  .branch-pin.is-active {
+    background-color: #0b5a50;
+    transform: scale(1.3);
+  }
+
+  .leaflet-container {
+    font-family: inherit;
+    background: #e8ecef;
+  }
+
+  .leaflet-popup-content {
+    margin: 12px 14px;
+    line-height: 1.5;
+  }
+}
+
 @layer utilities {
   .focus-ring {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-page;
+  }
+
+  .toast-enter {
+    animation: toast-in 180ms ease-out;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

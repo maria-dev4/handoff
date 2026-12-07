@@ -3,12 +3,15 @@
 import { useActionState } from "react";
 import { toggleBranchStatusAction } from "@/actions/admin";
 import Button from "@/components/ui/Button";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function StatusForm({ branchId, isActive }) {
   const [state, formAction, pending] = useActionState(
     toggleBranchStatusAction,
     {},
   );
+
+  useActionToast(state, { refreshOnSuccess: true });
 
   return (
     <form action={formAction} className="flex flex-col items-start gap-1">
@@ -17,18 +20,11 @@ export default function StatusForm({ branchId, isActive }) {
       <Button
         type="submit"
         size="sm"
-        variant={isActive ? "outline" : "primary"}
-        className={isActive ? "text-danger hover:bg-status-failed" : undefined}
-        disabled={pending}
+        variant={isActive ? "dangerOutline" : "primary"}
+        loading={pending}
       >
         {pending ? "Saving…" : isActive ? "Deactivate" : "Activate"}
       </Button>
-      {state?.message && !state?.ok ? (
-        <p className="text-xs text-danger">{state.message}</p>
-      ) : null}
-      {state?.ok ? (
-        <p className="text-xs text-teal-deep">{state.message}</p>
-      ) : null}
     </form>
   );
 }

@@ -7,6 +7,7 @@ import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
 import Input from "@/components/ui/Input";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function ProfileForm({ user }) {
   const [state, formAction, pending] = useActionState(updateProfileAction, {});
@@ -14,9 +15,10 @@ export default function ProfileForm({ user }) {
   const errors = state?.fieldErrors || {};
   const displayName = state?.ok ? state.name : user.name;
 
+  useActionToast(state);
+
   return (
     <form action={formAction} className="space-y-5">
-      {state?.ok ? <Alert tone="success">{state.message}</Alert> : null}
       {state?.message && !state?.ok ? (
         <Alert tone="error">{state.message}</Alert>
       ) : null}
@@ -79,7 +81,7 @@ export default function ProfileForm({ user }) {
       </Field>
 
       <div className="flex justify-end border-t border-line pt-5">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" loading={pending}>
           {pending ? "Saving…" : "Save changes"}
         </Button>
       </div>

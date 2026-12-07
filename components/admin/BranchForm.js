@@ -9,6 +9,7 @@ import Field from "@/components/ui/Field";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { DIVISIONS, DISTRICTS_BY_DIVISION } from "@/config/locations";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function BranchForm({ branch = null }) {
   const editing = Boolean(branch);
@@ -19,6 +20,8 @@ export default function BranchForm({ branch = null }) {
   const [division, setDivision] = useState(branch?.division || "Dhaka");
   const errors = state?.fieldErrors || {};
   const districts = DISTRICTS_BY_DIVISION[division] || [];
+
+  useActionToast(state);
 
   return (
     <form action={formAction} className="space-y-5">
@@ -174,7 +177,7 @@ export default function BranchForm({ branch = null }) {
       </label>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" loading={pending}>
           {pending ? "Saving…" : editing ? "Save changes" : "Create branch"}
           <Save size={16} strokeWidth={2} />
         </Button>

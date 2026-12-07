@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { AppError } from "@/lib/errors";
+import { setFlash } from "@/lib/flash-server";
 import { createSession, destroySession } from "@/lib/auth/session";
 import { homeForRole } from "@/lib/roles";
 import {
@@ -65,6 +66,10 @@ export async function signupAction(previousState, formData) {
   }
 
   await createSession(user);
+  await setFlash({
+    tone: "success",
+    message: "Account created. Welcome to Handoff.",
+  });
   redirect(homeForRole(user.role));
 }
 
@@ -111,6 +116,10 @@ export async function loginAction(previousState, formData) {
 
   resetRateLimit(key);
   await createSession(user);
+  await setFlash({
+    tone: "success",
+    message: `Welcome back, ${user.name.split(" ")[0]}.`,
+  });
   redirect(safeRedirectPath(values.next, homeForRole(user.role)));
 }
 
@@ -149,6 +158,7 @@ export async function forgotPasswordAction(previousState, formData) {
     const result = await requestPasswordReset(parsed.data.email);
     return {
       ok: true,
+      tone: "info",
       message:
         "If an account exists for that email, we've sent password reset instructions.",
       devResetUrl: result.devResetUrl,
@@ -189,10 +199,18 @@ export async function resetPasswordAction(previousState, formData) {
     return failure("Something went wrong. Please try again.");
   }
 
-  redirect("/login?reset=1");
+  await setFlash({
+    tone: "success",
+    message: "Password updated. Sign in with your new password.",
+  });
+  redirect("/login");
 }
 
 export async function logoutAction() {
   await destroySession();
+  await setFlash({
+    tone: "info",
+    message: "You have been signed out.",
+  });
   redirect("/");
 }

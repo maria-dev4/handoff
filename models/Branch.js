@@ -53,6 +53,7 @@ const branchSchema = new mongoose.Schema(
 
 branchSchema.index({ division: 1, district: 1 });
 branchSchema.index({ isActive: 1 });
+branchSchema.index({ isActive: 1, name: 1 });
 
 export default mongoose.models.Branch ||
   mongoose.model("Branch", branchSchema);

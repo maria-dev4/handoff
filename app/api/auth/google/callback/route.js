@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { appUrl } from "@/lib/env";
 import { AppError } from "@/lib/errors";
+import { FLASH_COOKIE, encodeFlash, flashCookieOptions } from "@/lib/flash";
 import {
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -11,11 +12,28 @@ import { signInWithGoogle } from "@/services/auth-service";
 
 const STATE_COOKIE = "handoff_oauth_state";
 
+const FAILURE_MESSAGES = {
+  google_denied: "Google sign-in was cancelled.",
+  google_failed: "Google sign-in failed. Please try again.",
+  google_unavailable:
+    "Google sign-in is not configured yet. Use your email and password.",
+  google_unverified: "Your Google email is not verified.",
+  account_inactive: "This account is not active. Please contact support.",
+};
+
 function failure(code) {
-  const response = NextResponse.redirect(
-    new URL(`/login?error=${code}`, appUrl()),
+  const response = NextResponse.redirect(new URL("/login", appUrl()));
+
+  response.cookies.set(
+    FLASH_COOKIE,
+    encodeFlash({
+      tone: "error",
+      message: FAILURE_MESSAGES[code] || FAILURE_MESSAGES.google_failed,
+    }),
+    flashCookieOptions(),
   );
   response.cookies.delete(STATE_COOKIE);
+
   return response;
 }
 
@@ -122,6 +140,14 @@ export async function GET(request) {
     new URL(homeForRole(user.role), appUrl()),
   );
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+  response.cookies.set(
+    FLASH_COOKIE,
+    encodeFlash({
+      tone: "success",
+      message: `Welcome back, ${user.name.split(" ")[0]}.`,
+    }),
+    flashCookieOptions(),
+  );
   response.cookies.delete(STATE_COOKIE);
   return response;
 }

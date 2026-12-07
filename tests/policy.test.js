@@ -67,6 +67,13 @@ describe("policy", () => {
     expect(can(operator, "payment:initiate", parcel)).toBe(false);
   });
 
+  it("scopes COD collection to branch operators and admins", () => {
+    expect(can(operator, "cod:collect", parcel)).toBe(true);
+    expect(can(otherOperator, "cod:collect", parcel)).toBe(false);
+    expect(can(customer, "cod:collect", parcel)).toBe(false);
+    expect(can(admin, "cod:collect", parcel)).toBe(true);
+  });
+
   it("throws typed errors from authorize", () => {
     expect(() => authorize(null, "profile:update")).toThrow(AppError);
     expect(() => authorize(customer, "admin:read")).toThrow(AppError);

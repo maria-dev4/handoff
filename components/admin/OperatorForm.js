@@ -8,6 +8,7 @@ import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import { useActionToast } from "@/lib/use-action-toast";
 
 export default function OperatorForm({ operator = null, branches = [] }) {
   const editing = Boolean(operator);
@@ -16,6 +17,8 @@ export default function OperatorForm({ operator = null, branches = [] }) {
     {},
   );
   const errors = state?.fieldErrors || {};
+
+  useActionToast(state);
 
   return (
     <form action={formAction} className="space-y-5">
@@ -129,7 +132,7 @@ export default function OperatorForm({ operator = null, branches = [] }) {
       </Field>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" loading={pending}>
           {pending ? "Saving…" : editing ? "Save changes" : "Create operator"}
           <Save size={16} strokeWidth={2} />
         </Button>

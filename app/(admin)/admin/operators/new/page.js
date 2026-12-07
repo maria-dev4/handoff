@@ -24,7 +24,7 @@ export default async function NewOperatorPage() {
         title="Add operator"
         description="Operators can only be created by an administrator and must belong to one active branch."
         action={
-          <Button href="/admin/operators" variant="outline" size="sm">
+          <Button href="/admin/operators" variant="secondary" size="sm">
             Back to operators
           </Button>
         }

@@ -21,6 +21,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import { PRICING, calculateCharge, estimateDeliveryDate } from "@/config/pricing";
 import { formatDate } from "@/lib/format";
+import { useActionToast } from "@/lib/use-action-toast";
 
 const paymentOptions = [
   {
@@ -48,6 +49,8 @@ export default function ParcelForm({ branches }) {
   const [paymentMethod, setPaymentMethod] = useState("prepaid");
   const [productAmount, setProductAmount] = useState("0");
   const errors = state?.fieldErrors || {};
+
+  useActionToast(state);
 
   const estimate = useMemo(() => {
     const origin = branches.find((branch) => branch.id === originId);
@@ -300,7 +303,7 @@ export default function ParcelForm({ branches }) {
         </Card>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" loading={pending}>
             {pending ? "Booking…" : "Book parcel"}
             <Package size={16} strokeWidth={2} />
           </Button>

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Building2, Plus } from "lucide-react";
 import StatusForm from "@/components/admin/StatusForm";
-import Alert from "@/components/ui/Alert";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -41,18 +40,6 @@ export default async function BranchesPage({ searchParams }) {
           </Button>
         }
       />
-
-      {params.created === "1" ? (
-        <Alert tone="success" className="mt-5">
-          Branch created.
-        </Alert>
-      ) : null}
-
-      {params.updated === "1" ? (
-        <Alert tone="success" className="mt-5">
-          Branch details updated.
-        </Alert>
-      ) : null}
 
       <Card className="mt-6 overflow-hidden">
         <form
