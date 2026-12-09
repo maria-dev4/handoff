@@ -469,6 +469,7 @@ function noteForEvent(status, spec, origin, destination, cashDue) {
 
 function buildTimeline(spec, origin, destination, usersByEmail, usersByBranch, admin) {
   const customer = usersByEmail.get("customer@handoff.test");
+  const fallbackActor = admin || { _id: null, role: "system" };
   const path = buildStatusPath(spec);
   const cashDue =
     spec.paymentMethod === "cod"
@@ -488,7 +489,7 @@ function buildTimeline(spec, origin, destination, usersByEmail, usersByBranch, a
     if (status !== "booked" && status !== "cancelled") {
       const actorBranch =
         status === "in_transit" ? origin : branchForEvent(status, origin, destination);
-      actor = usersByBranch.get(String(actorBranch._id)) || admin;
+      actor = usersByBranch.get(String(actorBranch._id)) || fallbackActor;
       actorRole = actor.role;
     }
 
@@ -825,12 +826,26 @@ async function main() {
     fail("MONGODB_URI is not set. Add it to .env.local or export it.");
   }
 
+  const adminPassword = String(process.env.SEED_ADMIN_PASSWORD || "");
+
+  if (adminPassword) {
+    if (adminPassword.length < 8 || adminPassword.length > 72) {
+      fail("SEED_ADMIN_PASSWORD must be between 8 and 72 characters.");
+    }
+    if (!/[A-Za-z]/.test(adminPassword) || !/\d/.test(adminPassword)) {
+      fail("SEED_ADMIN_PASSWORD must include at least one letter and one number.");
+    }
+  }
+
   const models = createSchemas();
   const { User, Branch, Parcel, Payment, CodCollection, TrackingEvent } = models;
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000 });
 
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
+  const demoPasswordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
+  const adminPasswordHash = adminPassword
+    ? await bcrypt.hash(adminPassword, 12)
+    : null;
 
   const branchesByCode = new Map();
 
@@ -857,6 +872,12 @@ async function main() {
   const usersByBranch = new Map();
 
   for (const user of USERS) {
+    const isAdmin = user.role === "admin";
+
+    if (isAdmin && !adminPasswordHash) {
+      continue;
+    }
+
     const branch = user.branchCode
       ? branchesByCode.get(user.branchCode)
       : null;
@@ -871,7 +892,7 @@ async function main() {
           phone: user.phone,
           picture: null,
           branch: branch ? branch._id : null,
-          passwordHash,
+          passwordHash: isAdmin ? adminPasswordHash : demoPasswordHash,
         },
         $inc: { sessionVersion: 1 },
       },
@@ -950,7 +971,7 @@ async function main() {
         ? lastEvent.at
         : null;
     const collectedBy = collectedAt
-      ? usersByBranch.get(String(destination._id)) || admin
+      ? usersByBranch.get(String(destination._id)) || admin || null
       : null;
     const currentBranch =
       spec.status === "in_transit"
@@ -1068,6 +1089,10 @@ async function main() {
       }
     }
 
+    if (collectedAt && !collectedBy) {
+      throw new Error("A COD collection needs an operator or an admin account.");
+    }
+
     if (collectedAt) {
       await CodCollection.create({
         parcel: parcel._id,
@@ -1101,11 +1126,19 @@ async function main() {
   console.log("");
   console.log("Handoff demo data is ready.");
   console.log("");
-  console.log(`Demo password for every account: ${DEMO_PASSWORD}`);
+  console.log(`Demo password for operator and customer accounts: ${DEMO_PASSWORD}`);
   console.log("");
+  if (!adminPasswordHash) {
+    console.log("SEED_ADMIN_PASSWORD is not set. The admin account was not created or reset.");
+    console.log("");
+  }
   console.log("Demo logins");
   console.log("-----------");
-  console.log("Admin     admin@handoff.test");
+  if (adminPasswordHash) {
+    console.log("Admin     admin@handoff.test       password from SEED_ADMIN_PASSWORD");
+  } else {
+    console.log("Admin     skipped");
+  }
   console.log("Operator  operator@handoff.test       Dhaka Central (DHK-01)");
   console.log("Operator  operator.ctg@handoff.test   Chattogram Hub (CTG-01)");
   console.log("Customer  customer@handoff.test");

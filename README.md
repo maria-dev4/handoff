@@ -109,9 +109,18 @@ MONGODB_URI=<your-atlas-connection-string>
 
 ### 4. Seed the demo data
 
+The seed creates the demo branches and the operator and customer demo accounts. It creates or resets the admin demo account only when an admin password is supplied through `SEED_ADMIN_PASSWORD`.
+
+Set the password for the current PowerShell session without putting it in the command line:
+
 ```powershell
+$secure = Read-Host "Admin password" -AsSecureString
+$env:SEED_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
 npm run seed
+Remove-Item Env:\SEED_ADMIN_PASSWORD
 ```
+
+The admin password must be 8 to 72 characters and include at least one letter and one number. If `SEED_ADMIN_PASSWORD` is not set, the seed skips the admin account and prints a clear message. Any existing admin account is left untouched, so you can still sign in with the password you set earlier.
 
 The seed is safe to run more than once. It updates the demo accounts and branches, removes previous `DEMO*` parcels, and recreates the demo lifecycle. It does not remove real users, branches, parcels, payments, or COD records.
 
@@ -151,6 +160,9 @@ Create `.env.local` with these names. Values are intentionally blank here.
 | `SSLCOMMERZ_STORE_ID` | SSLCommerz store ID |
 | `SSLCOMMERZ_STORE_PASSWORD` | SSLCommerz store password |
 | `SSLCOMMERZ_SANDBOX` | `true` for sandbox, `false` for live |
+| `SEED_ADMIN_PASSWORD` | Seed-only: password for the demo admin account; when unset, seeding skips the admin account |
+
+`SEED_ADMIN_PASSWORD` is only read by `npm run seed`. The app does not need it at runtime.
 
 Test-only variables:
 
@@ -194,10 +206,13 @@ npm run build
 
 ## Demo logins
 
-All demo accounts use the password **`secret123`**.
+The demo operator and customer accounts use the password **`secret123`**.
+
+The demo admin account is created only when `SEED_ADMIN_PASSWORD` is set during seeding. Its password is whatever you set there; it is never stored in this README.
 
 | Role | Email | Assignment |
 | --- | --- | --- |
+| Admin | `admin@handoff.test` | Password from `SEED_ADMIN_PASSWORD` |
 | Operator | `operator@handoff.test` | Dhaka Central (`DHK-01`) |
 | Operator | `operator.ctg@handoff.test` | Chattogram Hub (`CTG-01`) |
 | Customer | `customer@handoff.test` | No branch |
