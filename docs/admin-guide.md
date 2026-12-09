@@ -4,7 +4,7 @@ This guide is for the administrator account. Admins can see the whole network, m
 
 ## Sign in
 
-Use the admin email and password. After sign-in you land on `/admin`.
+Sign in with your administrator account.
 
 ## Overview
 

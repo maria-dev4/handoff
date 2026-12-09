@@ -359,11 +359,6 @@ Run with `npm test`. A `seed` script provides deterministic demo data for manual
 
 `scripts/seed.js` (run with `npm run seed`) must be idempotent and seed at least:
 
-| Role | Email | Password | Assignment |
-| --- | --- | --- | --- |
-| Admin | `admin@handoff.test` | `secret123` | — |
-| Operator | `operator@handoff.test` | `secret123` | Dhaka Central (`DHK-01`) |
-| Customer | `customer@handoff.test` | `secret123` | — |
 
 The script also creates the demo branch network, one operator per branch, and parcels in every lifecycle stage. Re-running it must upsert by email and branch code, never duplicate records, and reset demo passwords/status so the README logins always work. Demo credentials are for local/demo use only and must be documented in the README alongside a production warning.
 

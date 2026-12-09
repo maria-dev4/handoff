@@ -198,7 +198,6 @@ All demo accounts use the password **`secret123`**.
 
 | Role | Email | Assignment |
 | --- | --- | --- |
-| Admin | `admin@handoff.test` | No branch |
 | Operator | `operator@handoff.test` | Dhaka Central (`DHK-01`) |
 | Operator | `operator.ctg@handoff.test` | Chattogram Hub (`CTG-01`) |
 | Customer | `customer@handoff.test` | No branch |
