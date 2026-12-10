@@ -9,6 +9,7 @@ import Divider from "@/components/ui/Divider";
 import Field from "@/components/ui/Field";
 import GoogleButton from "@/components/auth/GoogleButton";
 import Input from "@/components/ui/Input";
+import PasswordInput from "@/components/ui/PasswordInput";
 import { useActionToast } from "@/lib/use-action-toast";
 
 export default function SignupForm({ googleEnabled = false }) {
@@ -70,10 +71,9 @@ export default function SignupForm({ googleEnabled = false }) {
             error={errors.password}
             hint="8+ characters, with a letter and a number."
           >
-            <Input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               autoComplete="new-password"
               placeholder="••••••••"
               required
@@ -85,10 +85,9 @@ export default function SignupForm({ googleEnabled = false }) {
             htmlFor="confirmPassword"
             error={errors.confirmPassword}
           >
-            <Input
+            <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
-              type="password"
               autoComplete="new-password"
               placeholder="••••••••"
               required
