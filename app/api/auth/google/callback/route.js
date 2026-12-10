@@ -18,6 +18,8 @@ const FAILURE_MESSAGES = {
   google_unavailable:
     "Google sign-in is not configured yet. Use your email and password.",
   google_unverified: "Your Google email is not verified.",
+  google_conflict:
+    "This email is registered with another service. Use a different Google account or contact support.",
   account_inactive: "This account is not active. Please contact support.",
 };
 
@@ -123,6 +125,9 @@ export async function GET(request) {
       }
       if (error.code === "google_unverified") {
         return failure("google_unverified");
+      }
+      if (error.code === "google_conflict") {
+        return failure("google_conflict");
       }
       return failure("google_failed");
     }

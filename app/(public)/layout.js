@@ -1,8 +1,13 @@
 import Link from "next/link";
 import Logo from "@/components/layout/Logo";
 import Button from "@/components/ui/Button";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import { publicNavFor } from "@/lib/public-nav";
 
-export default function PublicLayout({ children }) {
+export default async function PublicLayout({ children }) {
+  const user = await getCurrentUser();
+  const nav = publicNavFor(user);
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="bg-charcoal">
@@ -21,15 +26,23 @@ export default function PublicLayout({ children }) {
             >
               Branches
             </Link>
-            <Link
-              href="/login"
-              className="focus-ring hidden rounded-lg px-2.5 py-2 text-sm text-white/75 transition-colors hover:text-white sm:inline-flex"
-            >
-              Sign in
-            </Link>
-            <Button href="/signup" size="sm" className="ml-1">
-              Create account
-            </Button>
+            {nav.signedIn ? (
+              <Button href={nav.dashboardHref} size="sm" className="ml-1">
+                Dashboard
+              </Button>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="focus-ring hidden rounded-lg px-2.5 py-2 text-sm text-white/75 transition-colors hover:text-white sm:inline-flex"
+                >
+                  Sign in
+                </Link>
+                <Button href="/signup" size="sm" className="ml-1">
+                  Create account
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </header>

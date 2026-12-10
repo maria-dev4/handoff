@@ -72,6 +72,70 @@ suite("auth service", () => {
     );
   });
 
+  it("creates a customer on first Google sign-in", async () => {
+    const input = {
+      googleId: "google-new-1",
+      email: "new@example.com",
+      name: "New Person",
+      picture: null,
+      emailVerified: true,
+    };
+
+    const user = await auth.signInWithGoogle(input);
+    expect(user.role).toBe("customer");
+    expect(user.status).toBe("active");
+
+    const again = await auth.signInWithGoogle(input);
+    expect(again._id.toString()).toBe(user._id.toString());
+  });
+
+  it("links Google to an existing Handoff account with the same email", async () => {
+    const existing = await auth.signUpCustomer({
+      name: "Ayesha Rahman",
+      email: "ayesha@example.com",
+      phone: "01712345678",
+      password: "secret123",
+    });
+
+    const linked = await auth.signInWithGoogle({
+      googleId: "google-link-1",
+      email: "ayesha@example.com",
+      name: "Ayesha Rahman",
+      picture: null,
+      emailVerified: true,
+    });
+
+    expect(linked._id.toString()).toBe(existing._id.toString());
+    expect(linked.googleId).toBe("google-link-1");
+  });
+
+  it("refuses to adopt a user record owned by another app", async () => {
+    await User.collection.insertOne({
+      name: "Foreign User",
+      email: "foreign@example.com",
+      role: "user",
+      password: "plain-text",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    await expect(
+      auth.signInWithGoogle({
+        googleId: "google-foreign-1",
+        email: "foreign@example.com",
+        name: "Foreign User",
+        picture: null,
+        emailVerified: true,
+      }),
+    ).rejects.toMatchObject({ code: "google_conflict" });
+
+    const raw = await User.collection.findOne({
+      email: "foreign@example.com",
+    });
+    expect(raw.role).toBe("user");
+    expect(raw.googleId).toBeUndefined();
+  });
+
   it("rejects a wrong password and blocks suspended accounts", async () => {
     const user = await auth.signUpCustomer({
       name: "Ayesha Rahman",

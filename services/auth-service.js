@@ -9,6 +9,17 @@ import PasswordResetToken from "@/models/PasswordResetToken";
 import User from "@/models/User";
 
 const RESET_TTL_MS = 30 * 60 * 1000;
+const HANDOFF_ROLES = Object.values(ROLES);
+
+function assertHandoffUser(user) {
+  if (!HANDOFF_ROLES.includes(user.role)) {
+    throw new AppError(
+      "This email is already registered with another service. Sign in with that account or use a different Google account.",
+      409,
+      "google_conflict",
+    );
+  }
+}
 
 export async function signUpCustomer({ name, email, phone, password }) {
   await connectDB();
@@ -104,6 +115,8 @@ export async function signInWithGoogle({
       );
     }
 
+    assertHandoffUser(user);
+
     if (!user.googleId) {
       user.googleId = googleId;
       if (!user.picture && picture) {
@@ -139,6 +152,7 @@ export async function signInWithGoogle({
         $or: [{ googleId }, { email }],
       });
       if (existing && existing.status === "active") {
+        assertHandoffUser(existing);
         return existing;
       }
     }
