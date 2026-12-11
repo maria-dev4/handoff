@@ -52,7 +52,10 @@ export async function trackParcelAction(previousState, formData) {
       return failure(error.message);
     }
 
-    console.error("Public tracking failed", error);
+    console.error(
+      `Public tracking lookup failed for ${parsed.data.trackingId}.`,
+      error,
+    );
     return failure("Something went wrong. Please try again.");
   }
 }

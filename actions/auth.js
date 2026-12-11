@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { AppError } from "@/lib/errors";
 import { setFlash } from "@/lib/flash-server";
 import { createSession, destroySession } from "@/lib/auth/session";
@@ -26,8 +27,8 @@ import {
   signUpCustomer,
 } from "@/services/auth-service";
 
-function failure(message, fieldErrors = {}) {
-  return { ok: false, message, fieldErrors };
+function failure(message, fieldErrors = {}, values = null) {
+  return { ok: false, message, fieldErrors, values };
 }
 
 export async function signupAction(previousState, formData) {
@@ -41,12 +42,19 @@ export async function signupAction(previousState, formData) {
     return failure(rateLimitMessage(limit));
   }
 
-  const parsed = signupSchema.safeParse(formObject(formData));
+  const values = formObject(formData);
+  const preserve = {
+    name: values.name,
+    email: values.email,
+    phone: values.phone,
+  };
+  const parsed = signupSchema.safeParse(values);
 
   if (!parsed.success) {
     return failure(
       "Please fix the highlighted fields.",
       zodFieldErrors(parsed.error),
+      preserve,
     );
   }
 
@@ -59,6 +67,7 @@ export async function signupAction(previousState, formData) {
       return failure(
         error.message,
         error.code === "email_taken" ? { email: error.message } : {},
+        preserve,
       );
     }
     console.error("Signup failed", error);
@@ -66,6 +75,7 @@ export async function signupAction(previousState, formData) {
   }
 
   await createSession(user);
+  revalidatePath("/", "layout");
   await setFlash({
     tone: "success",
     message: "Account created. Welcome to Handoff.",
@@ -116,6 +126,7 @@ export async function loginAction(previousState, formData) {
 
   resetRateLimit(key);
   await createSession(user);
+  revalidatePath("/", "layout");
   await setFlash({
     tone: "success",
     message: `Welcome back, ${user.name.split(" ")[0]}.`,
@@ -208,6 +219,7 @@ export async function resetPasswordAction(previousState, formData) {
 
 export async function logoutAction() {
   await destroySession();
+  revalidatePath("/", "layout");
   await setFlash({
     tone: "info",
     message: "You have been signed out.",

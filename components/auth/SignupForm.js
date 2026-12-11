@@ -15,6 +15,7 @@ import { useActionToast } from "@/lib/use-action-toast";
 export default function SignupForm({ googleEnabled = false }) {
   const [state, formAction, pending] = useActionState(signupAction, {});
   const errors = state?.fieldErrors || {};
+  const values = state?.values || {};
 
   useActionToast(state);
 
@@ -31,7 +32,8 @@ export default function SignupForm({ googleEnabled = false }) {
             name="name"
             type="text"
             autoComplete="name"
-            placeholder="Ayesha Rahman"
+            placeholder="Enter your name"
+            defaultValue={values.name ?? ""}
             required
             aria-invalid={Boolean(errors.name)}
           />
@@ -43,6 +45,7 @@ export default function SignupForm({ googleEnabled = false }) {
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
+            defaultValue={values.email ?? ""}
             required
             aria-invalid={Boolean(errors.email)}
           />
@@ -59,7 +62,9 @@ export default function SignupForm({ googleEnabled = false }) {
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="01712345678"
+            placeholder="Your example phone number"
+            pattern="[0-9]{11}"
+            defaultValue={values.phone ?? ""}
             required
             aria-invalid={Boolean(errors.phone)}
           />

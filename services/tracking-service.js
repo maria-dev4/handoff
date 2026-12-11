@@ -1,5 +1,6 @@
 import { connectDB } from "@/lib/db";
 import { AppError } from "@/lib/errors";
+import "@/models/Branch";
 import Parcel from "@/models/Parcel";
 import TrackingEvent from "@/models/TrackingEvent";
 

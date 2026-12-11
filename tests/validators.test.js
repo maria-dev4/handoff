@@ -45,9 +45,27 @@ describe("auth validators", () => {
     expect(result.error.issues[0].path[0]).toBe("confirmPassword");
   });
 
-  it("rejects invalid Bangladeshi mobile numbers", () => {
+  it("requires exactly 11 numeric digits for the phone", () => {
+    expect(
+      signupSchema.safeParse({ ...validSignup, phone: "15551234567" }).success,
+    ).toBe(true);
+    expect(
+      signupSchema.safeParse({ ...validSignup, phone: "01712345678" }).success,
+    ).toBe(true);
     expect(
       signupSchema.safeParse({ ...validSignup, phone: "12345" }).success,
+    ).toBe(false);
+    expect(
+      signupSchema.safeParse({ ...validSignup, phone: "1555123456" }).success,
+    ).toBe(false);
+    expect(
+      signupSchema.safeParse({ ...validSignup, phone: "155512345678" }).success,
+    ).toBe(false);
+    expect(
+      signupSchema.safeParse({ ...validSignup, phone: "1555-1234567" }).success,
+    ).toBe(false);
+    expect(
+      signupSchema.safeParse({ ...validSignup, phone: "1555abc4567" }).success,
     ).toBe(false);
   });
 
